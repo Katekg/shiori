@@ -64,6 +64,8 @@ dialog:focus{outline:none}
 .row.past,.leg.past{opacity:.4}
 .row.now .card{background:var(--soft);border:1.5px solid var(--acc)}
 .leg.next{font-weight:700;color:var(--acc)}
+#update{background:var(--leg);color:#fff;padding:9px;font-size:13px}
+#update[hidden]{display:none}
 .empty{margin:auto;color:var(--sub);font-size:13px}
 .bar{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
 .bar button{background:var(--card);padding:5px 10px;text-align:left;font-size:10px;color:var(--sub);border:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between}
@@ -103,6 +105,7 @@ button.cost{width:100%;text-align:left}
       <button class="icon sq" id="reload" aria-label="読み込み直す">↻</button>
     </div>
   </header>
+  <button id="update" class="sq" hidden>✨ 新しい版があります　<b>更新する</b></button>
   <nav class="tabs" id="tabs"></nav>
   <main id="list" class="sq"></main>
   <footer class="bar">
@@ -352,6 +355,25 @@ else call('load', [S && S.trip.id]);
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !window.SAMPLE && !$('dlg').open) call('load', [S && S.trip.id]); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 setInterval(render, 60000);
+
+// 画面の版。画面を変えるときは version.txt と同じ番号に上げる
+var VER = '4';
+function checkUpdate() {
+  if (location.protocol !== 'https:') return;
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (v) { if (v.trim()) $('update').hidden = v.trim() === VER; })
+    .catch(function () {});
+}
+$('update').onclick = function () {
+  var b = $('update');
+  b.textContent = '更新中…';
+  var done = function () { location.reload(); };
+  if (!window.caches) return done();
+  caches.keys().then(function (names) { return Promise.all(names.map(function (n) { return caches.delete(n); })); }).then(done, done);
+};
+checkUpdate();
+document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
 </script>
 </body>
 </html>
