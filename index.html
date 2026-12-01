@@ -53,7 +53,9 @@ header small{display:block;color:var(--sub);font:400 10px -apple-system,sans-ser
 .top b{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .ride .top{justify-content:flex-start}
 .ride .top b{font-size:11px}
-.top small{font-size:10px;color:var(--sub)}
+.top small{font-size:10px;color:var(--sub);text-align:right;line-height:1.3}
+.row:not(.ride) .top{align-items:center}
+dialog:focus{outline:none}
 .m{font-size:9.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 @container (max-height:35px){.m{display:none}}
 .leg{flex:0 0 13px;height:13px;align-items:center;color:var(--leg);font-size:10.5px;white-space:nowrap}
@@ -80,7 +82,14 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .acts .main{background:var(--acc);color:#fff}
 .acts .del{flex:0 0 auto;color:var(--warn)}
 .cost{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
-.memo{font-size:13px;line-height:1.7;white-space:pre-wrap}
+.memo{font-size:13px;line-height:1.7;white-space:pre-wrap;margin:8px 0}
+.sub2{font-size:12px;color:var(--sub);line-height:1.7;margin:-4px 0 6px}
+button.cost{width:100%;text-align:left}
+.cost{align-items:center;gap:10px}
+.cost small{display:block;font-size:10px;color:var(--sub)}
+.cost b{white-space:nowrap}
+.cost.sum{border-bottom:0;font-size:15px}
+.link{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px;background:var(--bg);color:var(--leg);font-size:14px;font-weight:600;text-decoration:none}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;font-size:12px;padding:8px 14px;border-radius:12px;max-width:90%;display:none;z-index:9}
 </style>
 </head>
@@ -102,7 +111,7 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
     <button class="add sq" id="addBtn" aria-label="予定を足す">＋</button>
   </footer>
 </div>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" tabindex="-1"></dialog>
 <div id="toast"></div>
 <script>
 var S = null, day = '', busy = false;
@@ -171,7 +180,16 @@ function days() {
 var MOVES = { '🚶': '徒歩', '🚃': '電車', '🚌': 'バス', '🚗': '車', '🚢': '船' };
 var MOVE_RE = /(^|\n)移動：(🚶|🚃|🚌|🚗|🚢)\s*([0-9]+)分/;
 function move(e) { var m = String(e.memo || '').match(MOVE_RE); return m ? { icon: m[2], min: +m[3] } : null; }
-function note(e) { return String(e.memo || '').replace(MOVE_RE, '').trim(); }
+var FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
+function lines(e) { return String(e.memo || '').split('\n'); }
+function fee(e) {
+  var m = lines(e).map(function (l) { return l.match(FEE_RE); }).filter(Boolean)[0];
+  return m ? { v: Number(m[1].replace(/,/g, '')), note: m[2] } : null;
+}
+function links(e) {
+  return lines(e).map(function (l) { return l.match(LINK_RE); }).filter(Boolean).map(function (m) { return { name: m[1] || '公式ページ', url: m[2] }; });
+}
+function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
 function mins(t) { var a = t.split(':'); return a[0] * 60 + +a[1]; }
 function clock(n) { n = (n + 1440) % 1440; return Math.floor(n / 60) + ':' + pad(n % 60); }
 function span(n) { var x = Math.floor(n / 60), y = n % 60; return (x ? x + '時間' : '') + (y || !x ? y + '分' : ''); }
@@ -205,12 +223,12 @@ function render() {
         '<div class="txt">' + MOVES[v.icon] + v.min + '分' + (next ? '（出発まで' + span(go - nm) + '）' : '') + '</div></div>';
     }
     var memo = note(e), home = t.icon === '🏠', ride = home || /^(🚃|🚌|🚶)/.test(t.icon);
-    var time = on ? '残り' + span(en - nm) : (home ? '' : span(len));
+    var f = fee(e), time = [on ? '残り' + span(en - nm) : (home ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
     if (ride) stamp(s);
     var st = ride ? '' : '<div class="at s">' + clock(s) + '</div>', et = ride ? '' : '<div class="at f">' + clock(en) + '</div>';
     out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + '" data-id="' + esc(e.id) + '"' +
       (ride ? '' : ' style="flex-grow:' + len + '"') + '>' + st + '<div class="em"><span>' + t.icon + '</span></div>' + et +
-      '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + esc(t.name) + '</b><small>' + time + '</small></div>' +
+      '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + esc(t.name) + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
       (!ride && memo ? '<div class="m">' + esc(memo) + '</div>' : '') + '</div></div></button>';
     if (!ride) { shown = en; return; }
     var n = list[i + 1];
@@ -218,10 +236,28 @@ function render() {
     else if (!move(n) && mins(n.start) - en > 10) stamp(en);
   });
   $('list').innerHTML = out || '<div class="empty">この日の予定はありません</div>';
-  $('total').textContent = yen(S.trip.costs.reduce(function (t, c) { return t + Number(c.v || 0); }, 0));
+  $('total').textContent = yen(costs().reduce(function (t, c) { return t + c.v; }, 0));
 }
 
-function open_(html) { $('dlg').innerHTML = html; $('dlg').showModal(); }
+// 料金は各予定の「料金：」から集める。どこにもなければ旅ごとの一覧を使う
+function costs() {
+  var out = S.events.filter(function (e) { var f = fee(e); return f && f.v; })
+    .map(function (e) { return { id: e.id, day: e.day, n: split(e.title).icon + ' ' + split(e.title).name, v: fee(e).v, note: fee(e).note }; });
+  return out.length ? out : S.trip.costs.map(function (c) { return { n: c.n, v: Number(c.v || 0) }; });
+}
+
+function viewSheet(e) {
+  editing = e;
+  var f = fee(e), v = move(e), m = note(e), t = split(e.title);
+  open_('<h2>' + t.icon + ' ' + esc(t.name) + '</h2>' +
+    '<div class="sub2">' + label(e.day) + '　' + clock(mins(e.start)) + '〜' + clock(mins(e.end)) + (v ? '　' + v.icon + ' 前の移動' + v.min + '分' : '') + (e.place ? '<br>📍 ' + esc(e.place) : '') + '</div>' +
+    (f ? '<div class="cost"><span>料金（2人分）' + (f.note ? '<small>' + esc(f.note) + '</small>' : '') + '</span><b>' + (f.v ? yen(f.v) : '追加なし') + '</b></div>' : '') +
+    links(e).map(function (l) { return '<a class="link sq" href="' + esc(l.url) + '" target="_blank" rel="noopener">🔗 ' + esc(l.name) + '<span>›</span></a>'; }).join('') +
+    (m ? '<div class="memo">' + esc(m) + '</div>' : '') +
+    '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="edit">直す</button></div>');
+}
+
+function open_(html) { $('dlg').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').focus(); $('dlg').scrollTop = 0; }
 function close_() { $('dlg').close(); }
 var btns = function (main, del) {
   return '<div id="err" style="color:var(--warn);font-size:12px"></div><div class="acts">' + (del ? '<button class="del sq" data-act="del">消す</button>' : '') +
@@ -241,13 +277,17 @@ function eventSheet(e) {
     '<div class="pair"><label>ここへの移動手段<select id="f_how" class="sq"><option value="">なし</option>' +
     Object.keys(MOVES).map(function (k) { return '<option value="' + k + '"' + (v && v.icon === k ? ' selected' : '') + '>' + k + ' ' + MOVES[k] + '</option>'; }).join('') +
     '</select></label><label>かかる時間（分）<input id="f_min" type="number" inputmode="numeric" min="0" value="' + (v ? v.min : '') + '"></label></div>' +
+    '<div class="pair"><label>料金（2人分・円）<input id="f_fee" type="number" inputmode="numeric" min="0" value="' + (fee(e) ? fee(e).v : '') + '"></label>' +
+    '<label>料金の説明<input id="f_feenote" value="' + esc(fee(e) ? fee(e).note : '') + '"></label></div>' +
+    '<label>リンク（1行に「名前 URL」）<textarea id="f_links" rows="2" autocapitalize="off">' + esc(links(e).map(function (l) { return l.name + ' ' + l.url; }).join('\n')) + '</textarea></label>' +
     '<label>見どころ・メモ<textarea id="f_memo" rows="3">' + esc(note(e)) + '</textarea></label>' + btns('saveEvent', !!e.id));
 }
 
 function costSheet() {
-  open_('<h2>2人の料金</h2><label>1行に「項目 金額」<textarea id="f_cost" rows="8">' +
-    esc(S.trip.costs.map(function (c) { return c.n + ' ' + c.v; }).join('\n')) + '</textarea></label>' +
-    S.trip.costs.map(function (c) { return '<div class="cost"><span>' + esc(c.n) + '</span><span>' + yen(c.v) + '</span></div>'; }).join('') + btns('saveCost'));
+  var list = costs();
+  open_('<h2>料金の内訳（2人分）</h2>' + list.map(function (c) {
+    return '<button class="cost" data-act="open" data-id="' + esc(c.id || '') + '"><span>' + esc(c.n) + (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</span><b>' + yen(c.v) + '</b></button>';
+  }).join('') + '<div class="cost sum"><span>合計</span><b>' + yen(list.reduce(function (t, c) { return t + c.v; }, 0)) + '</b></div>' + btns());
 }
 
 function memoSheet() {
@@ -257,18 +297,25 @@ function memoSheet() {
 $('tabs').onclick = function (ev) { var d = ev.target.dataset.day; if (d) { day = d; render(); } };
 $('list').onclick = function (ev) {
   var b = ev.target.closest('.row');
-  if (b) eventSheet(S.events.filter(function (e) { return e.id === b.dataset.id; })[0]);
+  if (b) viewSheet(S.events.filter(function (e) { return e.id === b.dataset.id; })[0]);
 };
 $('addBtn').onclick = function () { if (S) eventSheet({ id: '', day: day, start: '12:00', end: '13:00', title: '', place: '', memo: '' }); };
 $('costBtn').onclick = function () { if (S) costSheet(); };
 $('memoBtn').onclick = function () { if (S) memoSheet(); };
 $('help').onclick = function () {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、時間や内容を直せます\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 };
 $('reload').onclick = function () { call('load', [S && S.trip.id]); };
 $('dlg').onclick = function (ev) {
-  var a = ev.target.dataset.act;
-  if (!a) return;
+  var el = ev.target.closest('[data-act]');
+  if (!el) return;
+  var a = el.dataset.act;
+  if (a === 'edit') return eventSheet(editing);
+  if (a === 'open') {
+    var hit = S.events.filter(function (e) { return e.id === el.dataset.id; })[0];
+    if (hit) viewSheet(hit);
+    return;
+  }
   if (a === 'key') {
     var k = $('f_key').value.trim();
     if (!k) return;
@@ -283,7 +330,10 @@ $('dlg').onclick = function (ev) {
     return;
   }
   if (a === 'saveEvent') {
-    return call('saveEvent', [S.trip.id, { id: editing.id, title: $('f_title').value.trim(), day: $('f_day').value, start: $('f_start').value, end: $('f_end').value, place: $('f_place').value, memo: [$('f_how').value && $('f_min').value ? '移動：' + $('f_how').value + Number($('f_min').value) + '分' : '', $('f_memo').value.trim()].filter(Boolean).join('\n') }], close_);
+    return call('saveEvent', [S.trip.id, { id: editing.id, title: $('f_title').value.trim(), day: $('f_day').value, start: $('f_start').value, end: $('f_end').value, place: $('f_place').value, memo: [$('f_how').value && $('f_min').value ? '移動：' + $('f_how').value + Number($('f_min').value) + '分' : '',
+      $('f_fee').value !== '' ? '料金：' + Number($('f_fee').value) + '円 ' + $('f_feenote').value.trim() : '']
+      .concat($('f_links').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return 'リンク：' + l; }))
+      .concat([$('f_memo').value.trim()]).filter(Boolean).join('\n') }], close_);
   }
   var trip = JSON.parse(JSON.stringify(S.trip));
   if (a === 'saveCost') {
