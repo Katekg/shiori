@@ -15,7 +15,8 @@
 <style>
 :root{--bg:#f6f0e2;--card:#fffdf7;--ink:#3b3128;--sub:#8c7f6d;--line:#e2d7bf;--acc:#b5482f;--soft:#fbe9d9;--warn:#b5482f;--leg:#2f6f73}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
+html{background:var(--bg);color-scheme:light}
 body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif;overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit;border:0;background:none}
 button{cursor:pointer}
@@ -449,7 +450,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '6';
+var VER = '7';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
