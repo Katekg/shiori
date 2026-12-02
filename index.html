@@ -35,19 +35,19 @@ header small{display:block;color:var(--sub);font:400 10px -apple-system,sans-ser
 .tabs button{flex:1;padding:3px 0;background:var(--card);font:12px "Hiragino Mincho ProN",serif;color:var(--sub)}
 .tabs button.on{background:var(--acc);color:#fff;font-weight:700}
 #list{flex:1 0 auto;display:flex;flex-direction:column;background:linear-gradient(var(--line),var(--line)) 22px 0/2px 100% no-repeat}
-.at{flex:0 0 12px;width:46px;text-align:center;background:var(--bg);font:700 12px/12px "Hiragino Mincho ProN",serif;font-variant-numeric:tabular-nums}
+.at{flex:0 0 11px;width:46px;text-align:center;background:var(--bg);font:700 11px/11px "Hiragino Mincho ProN",serif;font-variant-numeric:tabular-nums}
 .seg{width:100%;line-height:1.1;overflow:hidden;display:grid;grid-template-columns:46px 1fr;gap:6px;text-align:left}
 .em{display:flex;align-items:center;justify-content:center;font-size:13px;min-height:0}
-.row{flex:1 0 42px;max-height:80px;min-height:42px;grid-template-rows:12px 1fr 12px;row-gap:0;margin:0}
+.row{flex:1 0 35px;max-height:80px;min-height:35px;grid-template-rows:11px 1fr 11px;row-gap:0;margin:0}
 .row>.at{grid-column:1;justify-self:start;align-self:center}
 .row>.at.s{grid-row:1}
-.row>.at.f{grid-row:3;font-weight:400;font-size:11px;color:var(--sub)}
+.row>.at.f{grid-row:3;font-weight:400;font-size:10px;color:var(--sub)}
 .row>.em{grid-column:1;grid-row:2}
 .row>.box{grid-column:2;grid-row:1 / 4;margin:0}
-.row .em span{width:19px;height:19px;border-radius:50%;background:var(--card);border:1.5px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:13px}
-.row.ride{flex:0 0 17px;min-height:17px;grid-template-rows:1fr}
+.row .em span{width:16px;height:16px;border-radius:50%;background:var(--card);border:1.5px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:11px}
+.row.ride{flex:0 0 15px;min-height:15px;grid-template-rows:1fr}
 .row.ride>.em,.row.ride>.box{grid-row:1}
-.ride .em span{width:18px;height:18px;font-size:11px;border:0;background:var(--bg)}
+.ride .em span{width:15px;height:15px;font-size:10px;border:0;background:var(--bg)}
 .box{min-width:0;min-height:0;container-type:size;margin:1px 0}
 .card{background:var(--card);border:1px solid var(--line)}
 .in{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 9px}
@@ -59,10 +59,10 @@ header small{display:block;color:var(--sub);font:400 10px -apple-system,sans-ser
 .row:not(.ride) .top{align-items:center}
 dialog:focus{outline:none}
 .m{font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-@container (max-height:35px){.m{display:none}}
+@container (max-height:29px){.m{display:none}}
 @container (min-height:47px){.row .top b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
-.leg{flex:0 0 13px;height:13px;align-items:center;color:var(--leg);font-size:10.5px;white-space:nowrap}
-.leg .em{font-size:11px;background:var(--bg);height:13px;width:20px;margin:0 auto}
+.leg{flex:0 0 11px;height:11px;align-items:center;color:var(--leg);font-size:10.5px;white-space:nowrap}
+.leg .em{font-size:11px;background:var(--bg);height:11px;width:20px;margin:0 auto}
 .leg .txt{padding:0 9px}
 .row.past,.leg.past{opacity:.4}
 .row.now .card{background:var(--soft);border:1.5px solid var(--acc)}
@@ -453,7 +453,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '12';
+var VER = '13';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
