@@ -92,6 +92,15 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .memo{font-size:13px;line-height:1.7;white-space:pre-wrap;margin:8px 0}
 .memo.lines{white-space:normal}
 .memo.lines p{margin:0 0 6px}
+.ck{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:6px 0;margin:0;font:inherit;font-size:13px;line-height:1.5;color:inherit;-webkit-tap-highlight-color:transparent}
+.ck i{flex:0 0 19px;height:19px;margin-top:1px;border:2px solid #c9b79c;border-radius:6px;box-sizing:border-box;position:relative}
+.ck.on i{background:var(--acc);border-color:var(--acc)}
+.ck.on i:after{content:'';position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ck span{flex:1}
+.ck em{font-style:normal;font-size:15px;white-space:nowrap}
+.whoBar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin:6px 0}
+.whoBar button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 14px;font-size:18px}
+.whoBar a{color:var(--leg);margin-left:auto;text-decoration:underline}
 .memo.lines p.li{margin:0 0 3px;padding-left:1.1em;text-indent:-1.1em;font-size:12.5px;line-height:1.55}
 .sub2{font-size:12px;color:var(--sub);line-height:1.7;margin:-4px 0 6px}
 button.cost{width:100%;text-align:left}
@@ -198,7 +207,7 @@ function days() {
 var MOVES = { '🚶': '徒歩', '🚃': '電車', '🚌': 'バス', '🚗': '車', '🚢': '船' };
 var MOVE_RE = /(^|\n)移動：(🚶|🚃|🚌|🚗|🚢)\s*([0-9]+)分/;
 function move(e) { var m = String(e.memo || '').match(MOVE_RE); return m ? { icon: m[2], min: +m[3] } : null; }
-var FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
+var CHK_RE = /^チェック：/, FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
 function lines(e) { return String(e.memo || '').split('\n'); }
 function fee(e) {
   var m = lines(e).map(function (l) { return l.match(FEE_RE); }).filter(Boolean)[0];
@@ -207,7 +216,7 @@ function fee(e) {
 function links(e) {
   return lines(e).map(function (l) { return l.match(LINK_RE); }).filter(Boolean).map(function (m) { return { name: m[1] || '公式ページ', url: m[2] }; });
 }
-function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
+function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l) && !CHK_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
 function mins(t) { var a = t.split(':'); return a[0] * 60 + +a[1]; }
 function clock(n) { n = (n + 1440) % 1440; return Math.floor(n / 60) + ':' + pad(n % 60); }
 function span(n) { var x = Math.floor(n / 60), y = n % 60; return (x ? x + '時間' : '') + (y || !x ? y + '分' : ''); }
@@ -234,10 +243,50 @@ function cardMemo(e) {
 }
 
 // 詳しい画面のメモ：1行ずつ段落にして、「・」で始まる行は箇条書きにする
-function memoHtml(text) {
+function memoHtml(text, e) {
+  var mp = e ? checks(e) : {}, n = 0;
   return '<div class="memo lines">' + String(text).split('\n').filter(function (l) { return l.trim(); }).map(function (l) {
-    return /^・/.test(l) ? '<p class="li">' + esc(l) + '</p>' : '<p>' + esc(l) + '</p>';
+    if (!/^・/.test(l)) return '<p>' + esc(l) + '</p>';
+    var i = n++, w = mp[i] || '';
+    return '<button type="button" class="ck' + (w ? ' on' : '') + '" data-act="ck" data-i="' + i + '"><i></i><span>' + esc(l.slice(1)) + '</span><em>' + whoShow(w) + '</em></button>';
   }).join('') + '</div>';
+}
+
+// 気になる印：「チェック：番号=だれ,…」の1行でカレンダーのメモに持つ（2人で共有）
+var ME = '👩🏼', YOU = '🧑🏻';
+function who() { try { return localStorage.getItem('shioriWho') || ''; } catch (e) { return ''; } }
+function whoShow(w) { return w.indexOf(ME) >= 0 && w.indexOf(YOU) >= 0 ? '👩🏼‍🤝‍👨🏻' : w; }
+function checks(e) {
+  var l = lines(e).filter(function (x) { return CHK_RE.test(x); })[0], mp = {};
+  if (l) l.replace(CHK_RE, '').split(',').forEach(function (p) { var a = p.split('='); if (a[1]) mp[a[0]] = a[1]; });
+  return mp;
+}
+function withChecks(e, mp) {
+  var k = Object.keys(mp).filter(function (i) { return mp[i]; }).map(function (i) { return i + '=' + mp[i]; });
+  return lines(e).filter(function (x) { return !CHK_RE.test(x); }).concat(k.length ? ['チェック：' + k.join(',')] : []).join('\n');
+}
+function hasItems(e) { return note(e).split('\n').some(function (l) { return /^・/.test(l); }); }
+var pend = [], sending = false;
+function flush() {
+  if (sending || !pend.length || !S) return;
+  var id = pend.shift(), e = S.events.filter(function (x) { return x.id === id; })[0];
+  if (!e || !key()) return flush();
+  sending = true;
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'saveEvent', key: key(), args: [S.trip.id, { id: e.id, title: e.title, day: e.day, start: e.start, end: e.end, place: e.place, memo: e.memo }] }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { sending = false; if (!j.ok) toast('印を保存できませんでした'); flush(); },
+      function () { sending = false; toast('印を保存できませんでした。電波のあるところで、もう一度押してください'); flush(); });
+}
+function toggleCheck(id, i) {
+  var e = S.events.filter(function (x) { return x.id === id; })[0], me = who();
+  if (!e || !me) return;
+  var mp = checks(e), cur = mp[i] || '';
+  mp[i] = cur.indexOf(me) >= 0 ? cur.replace(me, '') : cur + me;
+  e.memo = withChecks(e, mp);
+  try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
+  if (pend.indexOf(id) < 0) pend.push(id);
+  flush();
+  return mp[i];
 }
 
 function render() {
@@ -288,13 +337,18 @@ function costs() {
   return out.length ? out : S.trip.costs.map(function (c) { return { n: c.n, v: Number(c.v || 0) }; });
 }
 
+function whoBar() {
+  var w = who();
+  return w ? '<div class="whoBar">あなた：' + w + '<a data-act="who">変える</a></div>'
+    : '<div class="whoBar">あなたは？　<button type="button" data-act="setwho" data-w="' + ME + '">' + ME + '</button><button type="button" data-act="setwho" data-w="' + YOU + '">' + YOU + '</button></div>';
+}
 function viewSheet(e) {
   editing = e;
   var f = fee(e), v = move(e), t = parts(e.title), m = extra(e, '\n');
   open_('<h2>' + t.icon + ' ' + esc(t.name) + '</h2>' +
     '<div class="sub2">' + label(e.day) + '　' + clock(mins(e.start)) + '〜' + clock(mins(e.end)) + (v ? '　' + v.icon + ' 前の移動' + v.min + '分' : '') + (e.place ? '<br>📍 ' + esc(e.place) : '') + '</div>' +
     (f ? '<div class="cost"><span>料金（2人分）' + (f.note ? '<small>' + esc(f.note) + '</small>' : '') + '</span><b>' + (f.v ? yen(f.v) : '追加なし') + '</b></div>' : '') +
-    (m ? memoHtml(m) : '') +
+    (hasItems(e) ? whoBar() : '') + (m ? memoHtml(m, e) : '') +
     links(e).map(function (l) { return '<a class="link sq" href="' + esc(l.url) + '" target="_blank" rel="noopener">🔗 ' + esc(l.name) + '<span>›</span></a>'; }).join('') +
     (shiftPlan(e).items.length ? '<button class="link sq" data-act="shift">⏩ ここから後ろの時間をずらす<span>›</span></button>' : '') +
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="edit">直す</button></div>');
@@ -428,6 +482,17 @@ $('dlg').onclick = function (ev) {
     var items = shiftPlan(editing).items.map(function (x) { return { id: x.id, day: x.day, start: x.start }; });
     return call('shiftEvents', [S.trip.id, items, shiftMin], function () { close_(); toast('時間をずらしました'); });
   }
+  if (a === 'setwho' || a === 'who') {
+    try { if (a === 'who') localStorage.removeItem('shioriWho'); else localStorage.setItem('shioriWho', el.dataset.w); } catch (x) {}
+    var cur = S.events.filter(function (x) { return x.id === editing.id; })[0] || editing;
+    return viewSheet(cur);
+  }
+  if (a === 'ck') {
+    if (!who()) return toast('先に「あなたは？」を選んでください');
+    var v = toggleCheck(editing.id, el.dataset.i);
+    el.classList.toggle('on', !!v); el.querySelector('em').textContent = whoShow(v || '');
+    return;
+  }
   if (a === 'editMemo') return memoEdit();
   if (a === 'open') {
     var hit = S.events.filter(function (e) { return e.id === el.dataset.id; })[0];
@@ -451,7 +516,7 @@ $('dlg').onclick = function (ev) {
     return call('saveEvent', [S.trip.id, { id: editing.id, title: $('f_title').value.trim(), day: $('f_day').value, start: $('f_start').value, end: $('f_end').value, place: $('f_place').value, memo: [$('f_how').value && $('f_min').value ? '移動：' + $('f_how').value + Number($('f_min').value) + '分' : '',
       $('f_fee').value !== '' ? '料金：' + Number($('f_fee').value) + '円 ' + $('f_feenote').value.trim() : '']
       .concat($('f_links').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return 'リンク：' + l; }))
-      .concat([$('f_memo').value.trim()]).filter(Boolean).join('\n') }], close_);
+      .concat([$('f_memo').value.trim()]).concat(lines(editing).filter(function (x) { return CHK_RE.test(x); })).filter(Boolean).join('\n') }], close_);
   }
   var trip = JSON.parse(JSON.stringify(S.trip));
   if (a === 'saveCost') {
@@ -472,7 +537,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '15';
+var VER = '16';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
