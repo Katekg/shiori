@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>旅のしおり</title>
 <meta name="theme-color" content="#fffdf8">
 <meta name="robots" content="noindex">
@@ -18,6 +18,7 @@
 html,body{height:100%;overscroll-behavior:none}
 html{background:var(--bg);color-scheme:light}
 body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif;overflow:hidden}
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit;border:0;background:none}
 button{cursor:pointer}
 .sq{border-radius:14px;corner-shape:squircle}
@@ -555,6 +556,10 @@ $('dlg').onclick = function (ev) {
 try { var c = localStorage.getItem('shiori1'); if (c) { S = JSON.parse(c); render(); } } catch (e) {}
 if (window.SAMPLE) apply(window.SAMPLE);
 else call('load', [S && S.trip.id]);
+// 拡大・縮小（ピンチ・ダブルタップ）を止める
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (ev) { ev.preventDefault(); }); });
+var lastTap = 0;
+document.addEventListener('touchend', function (ev) { var t = Date.now(); if (t - lastTap < 350 && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) ev.preventDefault(); lastTap = t; }, { passive: false });
 // チェックのある詳しい画面を開いている間だけ、8秒おきに最新を読む（裏に回っている間は読まない）
 function watching() { return $('dlg').open && !document.hidden && !!$('dlg').querySelector('.ck'); }
 setInterval(function () { if (watching()) refreshQuiet(); }, 8000);
@@ -564,7 +569,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '18';
+var VER = '19';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
