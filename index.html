@@ -90,6 +90,9 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .acts .del{flex:0 0 auto;color:var(--warn)}
 .cost{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
 .memo{font-size:13px;line-height:1.7;white-space:pre-wrap;margin:8px 0}
+.memo.lines{white-space:normal}
+.memo.lines p{margin:0 0 6px}
+.memo.lines p.li{margin:0 0 3px;padding-left:1.1em;text-indent:-1.1em;font-size:12.5px;line-height:1.55}
 .sub2{font-size:12px;color:var(--sub);line-height:1.7;margin:-4px 0 6px}
 button.cost{width:100%;text-align:left}
 .cost{align-items:center;gap:10px}
@@ -224,6 +227,19 @@ function extra(e, sep) {
   return [sub && n.indexOf(sub) >= 0 ? '' : sub, n].filter(Boolean).join(sep);
 }
 
+// 一覧のカードには、かっこ書きとメモの1行目だけを出す（全部は詳しい画面で見る）
+function cardMemo(e) {
+  var sub = parts(e.title).sub, n = note(e).split('\n')[0] || '';
+  return [sub && n.indexOf(sub) >= 0 ? '' : sub, n].filter(Boolean).join('・');
+}
+
+// 詳しい画面のメモ：1行ずつ段落にして、「・」で始まる行は箇条書きにする
+function memoHtml(text) {
+  return '<div class="memo lines">' + String(text).split('\n').filter(function (l) { return l.trim(); }).map(function (l) {
+    return /^・/.test(l) ? '<p class="li">' + esc(l) + '</p>' : '<p>' + esc(l) + '</p>';
+  }).join('') + '</div>';
+}
+
 function render() {
   if (!S) return;
   var all = days(), now = new Date();
@@ -248,7 +264,7 @@ function render() {
       out += '<div class="seg leg' + (day < today || (day === today && go < nm) ? ' past' : '') + next + '"><div class="em">' + v.icon + '</div>' +
         '<div class="txt">' + MOVES[v.icon] + v.min + '分' + (next ? '（出発まで' + span(go - nm) + '）' : '') + '</div></div>';
     }
-    var home = t.icon === '🏠', ride = home || /^(🚃|🚌|🚶)/.test(t.icon), memo = extra(e, '・');
+    var home = t.icon === '🏠', ride = home || /^(🚃|🚌|🚶)/.test(t.icon), memo = cardMemo(e);
     var f = fee(e), time = [on ? '残り' + span(en - nm) : (home ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
     if (ride) stamp(s);
     var st = ride ? '' : '<div class="at s">' + clock(s) + '</div>', et = ride ? '' : '<div class="at f">' + clock(en) + '</div>';
@@ -278,7 +294,7 @@ function viewSheet(e) {
   open_('<h2>' + t.icon + ' ' + esc(t.name) + '</h2>' +
     '<div class="sub2">' + label(e.day) + '　' + clock(mins(e.start)) + '〜' + clock(mins(e.end)) + (v ? '　' + v.icon + ' 前の移動' + v.min + '分' : '') + (e.place ? '<br>📍 ' + esc(e.place) : '') + '</div>' +
     (f ? '<div class="cost"><span>料金（2人分）' + (f.note ? '<small>' + esc(f.note) + '</small>' : '') + '</span><b>' + (f.v ? yen(f.v) : '追加なし') + '</b></div>' : '') +
-    (m ? '<div class="memo">' + esc(m) + '</div>' : '') +
+    (m ? memoHtml(m) : '') +
     links(e).map(function (l) { return '<a class="link sq" href="' + esc(l.url) + '" target="_blank" rel="noopener">🔗 ' + esc(l.name) + '<span>›</span></a>'; }).join('') +
     (shiftPlan(e).items.length ? '<button class="link sq" data-act="shift">⏩ ここから後ろの時間をずらす<span>›</span></button>' : '') +
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="edit">直す</button></div>');
@@ -456,7 +472,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '14';
+var VER = '15';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
