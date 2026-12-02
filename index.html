@@ -555,12 +555,16 @@ $('dlg').onclick = function (ev) {
 try { var c = localStorage.getItem('shiori1'); if (c) { S = JSON.parse(c); render(); } } catch (e) {}
 if (window.SAMPLE) apply(window.SAMPLE);
 else call('load', [S && S.trip.id]);
+// チェックのある詳しい画面を開いている間だけ、8秒おきに最新を読む（裏に回っている間は読まない）
+function watching() { return $('dlg').open && !document.hidden && !!$('dlg').querySelector('.ck'); }
+setInterval(function () { if (watching()) refreshQuiet(); }, 8000);
+document.addEventListener('visibilitychange', function () { if (watching()) refreshQuiet(); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !window.SAMPLE && !$('dlg').open) call('load', [S && S.trip.id]); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '17';
+var VER = '18';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
