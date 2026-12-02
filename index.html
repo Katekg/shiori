@@ -24,7 +24,7 @@ button,input,textarea,select{font:inherit;color:inherit;border:0;background:none
 button{cursor:pointer}
 .sq{border-radius:14px;corner-shape:squircle}
 @supports (corner-shape:squircle){.sq{border-radius:22px}}
-#app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px)}
+#app{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:2px 12px calc(env(safe-area-inset-bottom) + 8px);overflow:hidden}
 header{display:flex;align-items:center;gap:8px;border-bottom:3px double var(--line);padding-bottom:4px}
 h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:17px;letter-spacing:.04em;line-height:1.2;flex:1;min-width:0}
 h1 i{display:none}
@@ -452,7 +452,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '10';
+var VER = '11';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
