@@ -274,8 +274,31 @@ function flush() {
   sending = true;
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'saveEvent', key: key(), args: [S.trip.id, { id: e.id, title: e.title, day: e.day, start: e.start, end: e.end, place: e.place, memo: e.memo }] }) })
     .then(function (r) { return r.json(); })
-    .then(function (j) { sending = false; if (!j.ok) toast('印を保存できませんでした'); flush(); },
+    .then(function (j) { sending = false; if (!j.ok) toast('印を保存できませんでした'); if (!pend.length) refreshQuiet(); flush(); },
       function () { sending = false; toast('印を保存できませんでした。電波のあるところで、もう一度押してください'); flush(); });
+}
+// 詳しい画面を開いたとき・保存したあと、裏で最新を読んで、相手のチェックを画面に反映する
+function syncChecks() {
+  var d = $('dlg');
+  if (!d.open || !editing || !editing.id || !S) return;
+  var e = S.events.filter(function (x) { return x.id === editing.id; })[0];
+  if (!e) return;
+  var mp = checks(e);
+  [].forEach.call(d.querySelectorAll('.ck'), function (b) {
+    var w = mp[b.dataset.i] || '';
+    b.classList.toggle('on', !!w); b.querySelector('em').textContent = whoShow(w);
+  });
+}
+function refreshQuiet() {
+  if (!S || !key() || window.SAMPLE || sending || pend.length || busy) return;
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'load', key: key(), args: [S.trip.id] }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j.ok || sending || pend.length) return;
+      S = j.r;
+      try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
+      render(); syncChecks();
+    }, function () {});
 }
 function toggleCheck(id, i) {
   var e = S.events.filter(function (x) { return x.id === id; })[0], me = who();
@@ -496,7 +519,7 @@ $('dlg').onclick = function (ev) {
   if (a === 'editMemo') return memoEdit();
   if (a === 'open') {
     var hit = S.events.filter(function (e) { return e.id === el.dataset.id; })[0];
-    if (hit) viewSheet(hit);
+    if (hit) { viewSheet(hit); if (hasItems(hit)) refreshQuiet(); }
     return;
   }
   if (a === 'key') {
@@ -537,7 +560,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '16';
+var VER = '17';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
