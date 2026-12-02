@@ -17,14 +17,13 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
 html{background:var(--bg);color-scheme:light}
-body::before{content:'';position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 6px);background:var(--bg);z-index:19}
-header{background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif;overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit;border:0;background:none}
 button{cursor:pointer}
 .sq{border-radius:14px;corner-shape:squircle}
 @supports (corner-shape:squircle){.sq{border-radius:22px}}
-#app{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:2px 12px calc(env(safe-area-inset-bottom) + 8px);overflow:hidden}
+#app{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 12px 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#top{position:sticky;top:-6px;z-index:6;background:var(--bg);display:flex;flex-direction:column;gap:4px;padding-top:6px;margin-top:-6px;flex:0 0 auto}
 header{display:flex;align-items:center;gap:8px;border-bottom:3px double var(--line);padding-bottom:4px}
 h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:17px;letter-spacing:.04em;line-height:1.2;flex:1;min-width:0}
 h1 i{display:none}
@@ -35,7 +34,7 @@ header small{display:block;color:var(--sub);font:400 10px -apple-system,sans-ser
 .tabs{display:flex;gap:6px}
 .tabs button{flex:1;padding:3px 0;background:var(--card);font:12px "Hiragino Mincho ProN",serif;color:var(--sub)}
 .tabs button.on{background:var(--acc);color:#fff;font-weight:700}
-#list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;background:linear-gradient(var(--line),var(--line)) 22px 0/2px 100% no-repeat}
+#list{flex:1 0 auto;display:flex;flex-direction:column;background:linear-gradient(var(--line),var(--line)) 22px 0/2px 100% no-repeat}
 .at{flex:0 0 12px;width:46px;text-align:center;background:var(--bg);font:700 12px/12px "Hiragino Mincho ProN",serif;font-variant-numeric:tabular-nums}
 .seg{width:100%;line-height:1.1;overflow:hidden;display:grid;grid-template-columns:46px 1fr;gap:6px;text-align:left}
 .em{display:flex;align-items:center;justify-content:center;font-size:13px;min-height:0}
@@ -71,7 +70,7 @@ dialog:focus{outline:none}
 #update{background:var(--leg);color:#fff;padding:9px;font-size:13px}
 #update[hidden]{display:none}
 .empty{margin:auto;color:var(--sub);font-size:13px}
-.bar{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+.bar{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;position:sticky;bottom:0;z-index:6;background:var(--bg);padding:4px 0 calc(env(safe-area-inset-bottom) + 8px);flex:0 0 auto}
 .bar button{background:var(--card);padding:5px 10px;text-align:left;font-size:10px;color:var(--sub);border:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between}
 .bar button:nth-child(2){justify-content:center}
 .bar b{font:700 13px "Hiragino Mincho ProN",serif;color:var(--ink)}
@@ -108,6 +107,7 @@ button.link{width:100%;text-align:left}
 </head>
 <body>
 <div id="app">
+  <div id="top">
   <header>
     <h1><i>旅のしおり</i><span id="title"></span><small id="sub">読み込み中</small></h1>
     <div id="stamp"></div>
@@ -118,6 +118,7 @@ button.link{width:100%;text-align:left}
   </header>
   <button id="update" class="sq" hidden>✨ 新しい版があります　<b>更新する</b></button>
   <nav class="tabs" id="tabs"></nav>
+  </div>
   <main id="list" class="sq"></main>
   <footer class="bar">
     <button class="sq" id="costBtn">2人の料金<b id="total">-</b></button>
@@ -452,7 +453,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '11';
+var VER = '12';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
