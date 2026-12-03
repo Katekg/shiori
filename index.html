@@ -71,7 +71,7 @@ dialog:focus{outline:none}
 #update{background:var(--leg);color:#fff;padding:9px;font-size:13px}
 #update[hidden]{display:none}
 .empty{margin:auto;color:var(--sub);font-size:13px}
-.bar{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;position:sticky;bottom:0;z-index:6;background:var(--bg);padding:4px 0 calc(env(safe-area-inset-bottom) + 8px);flex:0 0 auto}
+.bar{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;position:sticky;bottom:0;z-index:6;background:var(--bg);padding:4px 0 calc(env(safe-area-inset-bottom) + 8px);flex:0 0 auto}
 .bar button{background:var(--card);padding:5px 10px;text-align:left;font-size:10px;color:var(--sub);border:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between}
 .bar button:nth-child(2){justify-content:center}
 .bar b{font:700 13px "Hiragino Mincho ProN",serif;color:var(--ink)}
@@ -115,6 +115,26 @@ button.cost{width:100%;text-align:left}
 .warn{background:var(--soft);color:var(--warn);font-size:12px;font-weight:700;padding:8px 10px;margin-bottom:6px}
 button.link{width:100%;text-align:left}
 .link{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px;background:var(--bg);color:var(--leg);font-size:14px;font-weight:600;text-decoration:none}
+.bar .fun{background:var(--soft)}
+.stamps{margin:8px 0;padding:10px;border:1px dashed var(--acc);border-radius:14px}
+.stamps .go{width:100%;padding:10px;border-radius:12px;background:var(--soft);color:var(--acc);font-weight:700;font-size:14px}
+.stamps .row2{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px}
+.stamps .row2 .st{display:flex}
+.stamps .st button{font-size:22px;padding:2px 3px;color:#d8c9a8;line-height:1.1}
+.stamps .st button.on{color:#e0a100}
+.stamps .say{font-size:12.5px;color:var(--ink);padding:0 0 4px 26px;overflow-wrap:anywhere}
+.stamps .sub3{display:flex;justify-content:space-between;margin-top:6px;font-size:12px}
+.stamps .sub3 button{color:var(--leg);text-decoration:underline;font-size:12px}
+.seal{display:inline-block;margin-right:3px}
+.sec{font-size:13px;font-weight:700;margin:12px 0 2px}
+.item{display:flex;gap:8px;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5}
+.item span{flex:1}.item small{display:block;color:var(--sub);font-size:11px}
+.spin{margin:10px 0;padding:22px 12px;border-radius:16px;background:var(--soft);text-align:center;font-size:16px;font-weight:700;min-height:96px;display:flex;align-items:center;justify-content:center;line-height:1.5}
+.spin.done{background:var(--acc);color:#fff}
+.wrap{flex-wrap:wrap}.chips.wrap button{flex:0 0 auto;padding:8px 12px}
+.recap{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg)}
+.wx{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.wx i{font-style:normal;font-size:30px}.wx small{display:block;color:var(--sub);font-size:11.5px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;font-size:12px;padding:8px 14px;border-radius:12px;max-width:90%;display:none;z-index:9}
 </style>
 </head>
@@ -134,8 +154,9 @@ button.link{width:100%;text-align:left}
   </div>
   <main id="list" class="sq"></main>
   <footer class="bar">
-    <button class="sq" id="costBtn">2人の料金<b id="total">-</b></button>
+    <button class="sq" id="costBtn">料金<b id="total">-</b></button>
     <button class="sq" id="memoBtn"><b>📋 予約・持ち物</b></button>
+    <button class="add fun sq" id="funBtn" aria-label="たのしみ">✨</button>
     <button class="add sq" id="addBtn" aria-label="予定を足す">＋</button>
   </footer>
 </div>
@@ -208,7 +229,7 @@ function days() {
 var MOVES = { '🚶': '徒歩', '🚃': '電車', '🚌': 'バス', '🚗': '車', '🚢': '船' };
 var MOVE_RE = /(^|\n)移動：(🚶|🚃|🚌|🚗|🚢)\s*([0-9]+)分/;
 function move(e) { var m = String(e.memo || '').match(MOVE_RE); return m ? { icon: m[2], min: +m[3] } : null; }
-var CHK_RE = /^チェック：/, FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
+var HIDDEN_RE = /^(チェック|スタンプ|実費)：/, CHK_RE = /^チェック：/, FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
 function lines(e) { return String(e.memo || '').split('\n'); }
 function fee(e) {
   var m = lines(e).map(function (l) { return l.match(FEE_RE); }).filter(Boolean)[0];
@@ -217,7 +238,7 @@ function fee(e) {
 function links(e) {
   return lines(e).map(function (l) { return l.match(LINK_RE); }).filter(Boolean).map(function (m) { return { name: m[1] || '公式ページ', url: m[2] }; });
 }
-function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l) && !CHK_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
+function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l) && !HIDDEN_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
 function mins(t) { var a = t.split(':'); return a[0] * 60 + +a[1]; }
 function clock(n) { n = (n + 1440) % 1440; return Math.floor(n / 60) + ':' + pad(n % 60); }
 function span(n) { var x = Math.floor(n / 60), y = n % 60; return (x ? x + '時間' : '') + (y || !x ? y + '分' : ''); }
@@ -284,6 +305,7 @@ function syncChecks() {
   if (!d.open || !editing || !editing.id || !S) return;
   var e = S.events.filter(function (x) { return x.id === editing.id; })[0];
   if (!e) return;
+  if ($('stampBox')) $('stampBox').innerHTML = stampBox(e);
   var mp = checks(e);
   [].forEach.call(d.querySelectorAll('.ck'), function (b) {
     var w = mp[b.dataset.i] || '';
@@ -323,7 +345,7 @@ function render() {
   var left = Math.round((new Date(S.trip.start + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5);
   $('sub').textContent = label(S.trip.start) + '〜' + label(S.trip.end);
   $('stamp').textContent = left > 0 ? 'あと' + left + '日' : (today <= S.trip.end ? '旅行中' : '');
-  $('tabs').innerHTML = all.map(function (d, i) { return '<button class="sq' + (d === day ? ' on' : '') + '" data-day="' + d + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('');
+  $('tabs').innerHTML = all.map(function (d, i) { return '<button class="sq' + (d === day ? ' on' : '') + '" data-day="' + d + '">' + (i + 1) + '日目 ' + label(d) + wxMini(d) + '</button>'; }).join('');
   var list = S.events.filter(function (e) { return e.day === day; });
   var nextDone = false, out = '', shown = null;
   function stamp(n) { if (n !== shown) { out += '<div class="at">' + clock(n) + '</div>'; shown = n; } }
@@ -343,7 +365,7 @@ function render() {
     var st = ride ? '' : '<div class="at s">' + clock(s) + '</div>', et = ride ? '' : '<div class="at f">' + clock(en) + '</div>';
     out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + '" data-id="' + esc(e.id) + '"' +
       (ride ? '' : ' style="flex-grow:' + len + '"') + '>' + st + '<div class="em"><span>' + t.icon + '</span></div>' + et +
-      '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + esc(t.name) + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
+      '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + (stamped(e) ? '<i class="seal">💮</i>' : '') + esc(t.name) + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
       (!ride && memo ? '<div class="m">' + esc(memo) + '</div>' : '') + '</div></div></button>';
     if (!ride) { shown = en; return; }
     var n = list[i + 1];
@@ -372,7 +394,7 @@ function viewSheet(e) {
   open_('<h2>' + t.icon + ' ' + esc(t.name) + '</h2>' +
     '<div class="sub2">' + label(e.day) + '　' + clock(mins(e.start)) + '〜' + clock(mins(e.end)) + (v ? '　' + v.icon + ' 前の移動' + v.min + '分' : '') + (e.place ? '<br>📍 ' + esc(e.place) : '') + '</div>' +
     (f ? '<div class="cost"><span>料金（2人分）' + (f.note ? '<small>' + esc(f.note) + '</small>' : '') + '</span><b>' + (f.v ? yen(f.v) : '追加なし') + '</b></div>' : '') +
-    (hasItems(e) ? whoBar() : '') + (m ? memoHtml(m, e) : '') +
+    (hasItems(e) || canStamp(e) ? whoBar() : '') + (canStamp(e) ? '<div id="stampBox">' + stampBox(e) + '</div>' : '') + (m ? memoHtml(m, e) : '') +
     links(e).map(function (l) { return '<a class="link sq" href="' + esc(l.url) + '" target="_blank" rel="noopener">🔗 ' + esc(l.name) + '<span>›</span></a>'; }).join('') +
     (shiftPlan(e).items.length ? '<button class="link sq" data-act="shift">⏩ ここから後ろの時間をずらす<span>›</span></button>' : '') +
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="edit">直す</button></div>');
@@ -489,7 +511,7 @@ $('list').addEventListener('touchend', function (ev) {
 $('costBtn').onclick = function () { if (S) costSheet(); };
 $('memoBtn').onclick = function () { if (S) memoSheet(); };
 $('help').onclick = function () {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の✨から、気になるリスト・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 };
 $('reload').onclick = function () { call('load', [S && S.trip.id]); };
 $('dlg').onclick = function (ev) {
@@ -517,10 +539,11 @@ $('dlg').onclick = function (ev) {
     el.classList.toggle('on', !!v); el.querySelector('em').textContent = whoShow(v || '');
     return;
   }
+  if (funAct(a, el)) return;
   if (a === 'editMemo') return memoEdit();
   if (a === 'open') {
     var hit = S.events.filter(function (e) { return e.id === el.dataset.id; })[0];
-    if (hit) { viewSheet(hit); if (hasItems(hit)) refreshQuiet(); }
+    if (hit) { viewSheet(hit); if (hasItems(hit) || canStamp(hit)) refreshQuiet(); }
     return;
   }
   if (a === 'key') {
@@ -540,7 +563,7 @@ $('dlg').onclick = function (ev) {
     return call('saveEvent', [S.trip.id, { id: editing.id, title: $('f_title').value.trim(), day: $('f_day').value, start: $('f_start').value, end: $('f_end').value, place: $('f_place').value, memo: [$('f_how').value && $('f_min').value ? '移動：' + $('f_how').value + Number($('f_min').value) + '分' : '',
       $('f_fee').value !== '' ? '料金：' + Number($('f_fee').value) + '円 ' + $('f_feenote').value.trim() : '']
       .concat($('f_links').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return 'リンク：' + l; }))
-      .concat([$('f_memo').value.trim()]).concat(lines(editing).filter(function (x) { return CHK_RE.test(x); })).filter(Boolean).join('\n') }], close_);
+      .concat([$('f_memo').value.trim()]).concat(lines(byId(editing.id) || editing).filter(function (x) { return HIDDEN_RE.test(x); })).filter(Boolean).join('\n') }], close_);
   }
   var trip = JSON.parse(JSON.stringify(S.trip));
   if (a === 'saveCost') {
@@ -556,12 +579,189 @@ $('dlg').onclick = function (ev) {
 try { var c = localStorage.getItem('shiori1'); if (c) { S = JSON.parse(c); render(); } } catch (e) {}
 if (window.SAMPLE) apply(window.SAMPLE);
 else call('load', [S && S.trip.id]);
+setTimeout(function () { loadWx(); }, 1500);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) loadWx(); });
+// ここから楽しみの機能：行ったスタンプ・気になるリスト・ルーレット・天気・振り返り
+function byId(id) { return S && S.events.filter(function (x) { return x.id === id; })[0]; }
+function canStamp(e) { return !!e.id && !/^(🏠|🚌|🚃|🚶)/.test(split(e.title).icon); }
+function field(e, name) { var l = lines(e).filter(function (x) { return x.indexOf(name + '：') === 0; })[0]; return l ? l.slice(name.length + 1) : ''; }
+function setField(e, name, v) { return lines(e).filter(function (x) { return x.indexOf(name + '：') !== 0; }).concat(v ? [name + '：' + v] : []).join('\n'); }
+// 「スタンプ：👩🏼=5=ひと言|🧑🏻=0=」の形。★0は「行った」だけ
+function stamps(e) {
+  var mp = {};
+  field(e, 'スタンプ').split('|').forEach(function (p) { var a = p.split('='); if (a[0]) mp[a[0]] = { star: +a[1] || 0, say: a[2] || '' }; });
+  return mp;
+}
+function stampStr(mp) { return Object.keys(mp).map(function (k) { return k + '=' + mp[k].star + '=' + mp[k].say; }).join('|'); }
+function stamped(e) { return Object.keys(stamps(e)).length > 0; }
+function spent(e) { return Number(field(e, '実費')) || 0; }
+function commit(e) {
+  try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
+  if (pend.indexOf(e.id) < 0) pend.push(e.id);
+  render(); flush();
+}
+function stars(n) { return n ? new Array(n + 1).join('★') : ''; }
+function stampBox(e) {
+  var mp = stamps(e), me = who(), mine = mp[me], h = '';
+  if (me && !mine) h += '<button type="button" class="go" data-act="went">💮 行った！</button>';
+  [ME, YOU].forEach(function (p) {
+    var x = mp[p];
+    if (!x) return;
+    h += '<div class="row2">' + p + (p === me
+      ? '<span class="st">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="' + (n <= x.star ? 'on' : '') + '" data-act="star" data-n="' + n + '">★</button>'; }).join('') + '</span>'
+      : '<span>💮 ' + (x.star ? stars(x.star) : '行った') + '</span>') + '</div>' + (x.say ? '<div class="say">「' + esc(x.say) + '」</div>' : '');
+  });
+  if (mine) h += '<div class="sub3"><button type="button" data-act="say">ひと言・使ったお金を書く</button><button type="button" data-act="unwent">はんこを消す</button></div>';
+  if (spent(e)) h += '<div class="row2">使ったお金　<b>' + yen(spent(e)) + '</b></div>';
+  return h ? '<div class="stamps">' + h + '</div>' : '';
+}
+function saySheet(e) {
+  var x = stamps(e)[who()] || { say: '' };
+  open_('<h2>ひと言・使ったお金</h2><label>ひと言（' + who() + '）<input id="f_say" class="sq" maxlength="60" value="' + esc(x.say) + '"></label>' +
+    '<label>ここで使ったお金（2人分・円）<input id="f_spent" type="number" inputmode="numeric" min="0" value="' + (spent(e) || '') + '"></label>' +
+    '<div class="acts"><button class="sq" data-act="back">戻る</button><button class="main sq" data-act="saveSay">保存</button></div>');
+}
+
+// チェックした物を、誰が気になるかで分けて並べる
+function wishes() {
+  var out = [];
+  (S ? S.events : []).forEach(function (e) {
+    var mp = checks(e), bl = note(e).split('\n').filter(function (l) { return /^・/.test(l); });
+    bl.forEach(function (l, i) { if (mp[i]) out.push({ e: e, text: l.slice(1), who: whoShow(mp[i]) }); });
+  });
+  return out;
+}
+function price(t) { var m = t.match(/([0-9][0-9,]*)円/); return m ? Number(m[1].replace(/,/g, '')) : 0; }
+function backBtns() { return '<div class="acts"><button class="sq" data-act="fun">戻る</button><button class="main sq" data-act="close">閉じる</button></div>'; }
+function wishSheet() {
+  var w = wishes(), sum = w.reduce(function (t, x) { return t + price(x.text); }, 0);
+  var h = ['👩🏼‍🤝‍👨🏻', ME, YOU].map(function (p) {
+    var l = w.filter(function (x) { return x.who === p; });
+    return l.length ? '<div class="sec">' + p + (p.length > 6 ? ' 2人とも' : '') + '（' + l.length + '）</div>' + l.map(function (x) {
+      return '<button type="button" class="item" data-act="open" data-id="' + esc(x.e.id) + '"><span>' + esc(x.text) + '<small>' + label(x.e.day) + ' ' + clock(mins(x.e.start)) + '　' + esc(parts(x.e.title).name) + '</small></span>›</button>';
+    }).join('') : '';
+  }).join('');
+  open_('<h2>🛍 気になるリスト</h2>' + (w.length ? '<div class="cost"><span>合計の目安<small>値段がある物を1つずつ。値段が2つある物は最初の値段</small></span><b>' + yen(sum) + '</b></div>' + h
+    : '<div class="memo">まだありません。お昼やお土産の詳しい画面で、四角にチェックを付けるとここに集まります。</div>') + backBtns());
+}
+
+var roulFrom = '', roulTimer = null;
+function roulList() { return wishes().filter(function (x) { return !roulFrom || x.e.id === roulFrom; }); }
+function roulSheet() {
+  var w = wishes(), ids = [], chips = '<button type="button" class="sq' + (roulFrom ? '' : ' on') + '" data-act="from" data-id="">全部</button>';
+  w.forEach(function (x) {
+    if (ids.indexOf(x.e.id) >= 0) return;
+    ids.push(x.e.id);
+    chips += '<button type="button" class="sq' + (roulFrom === x.e.id ? ' on' : '') + '" data-act="from" data-id="' + esc(x.e.id) + '">' + x.e.day.slice(8) + '日 ' + esc(parts(x.e.title).name) + '</button>';
+  });
+  open_('<h2>🎲 迷ったらルーレット</h2>' + (w.length ? '<div class="chips wrap">' + chips + '</div><div class="spin" id="spin">チェックした ' + roulList().length + '件から選びます</div><button type="button" class="link sq" data-act="spin">回す<span>🎲</span></button>'
+    : '<div class="memo">先に、気になる物にチェックを付けてください。</div>') + backBtns());
+}
+function spin() {
+  var l = roulList(), box = $('spin'), n = 0;
+  if (!l.length || !box) return;
+  clearTimeout(roulTimer);
+  var win = Math.floor(Math.random() * l.length);
+  box.classList.remove('done');
+  (function step() {
+    if (!box.isConnected) return;
+    if (n++ >= 18) { box.textContent = '🎉 ' + l[win].text; box.classList.add('done'); return; }
+    box.textContent = l[n % l.length].text;
+    roulTimer = setTimeout(step, 50 + n * n);
+  })();
+}
+
+// 天気：Open-Meteo（登録なし）。送るのはハウステンボスの場所と日付だけ。予報は16日先まで
+var wx = null;
+try { wx = JSON.parse(localStorage.getItem('shioriWx') || 'null'); } catch (e) {}
+if (S && wx) render();
+function wxIcon(c) { return c === 0 ? '☀️' : c <= 2 ? '🌤' : c === 3 ? '☁️' : c <= 48 ? '🌫' : c <= 67 ? '☔️' : c <= 77 ? '❄️' : c <= 82 ? '🌦' : c <= 86 ? '❄️' : '⛈'; }
+function wxMini(d) { var x = wx && wx.days[d]; return x ? ' ' + wxIcon(x.code) : ''; }
+function wear(x) {
+  var s = x.max < 8 ? '真冬の服装。厚手のコート、手袋、マフラー' : x.max < 13 ? 'コートと厚手の服。夜は手袋やカイロがあると安心' : x.max < 18 ? '上着が必要。夜は1枚足せるように' : '日中は薄手でもよい。夜用の上着を';
+  return s + (x.rain >= 50 ? '。傘を持つ' : '') + (x.min < 5 ? '。夜のイルミネーションはかなり冷える' : '');
+}
+function loadWx(force) {
+  if (!S || window.SAMPLE || (!force && wx && Date.now() - wx.at < 3 * 36e5)) return;
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=33.087&longitude=129.787&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16';
+  fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    var d = j.daily, out = {};
+    days().forEach(function (day) {
+      var i = d.time.indexOf(day);
+      if (i >= 0 && d.temperature_2m_max[i] !== null) out[day] = { code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i] || 0 };
+    });
+    wx = { at: Date.now(), days: out };
+    try { localStorage.setItem('shioriWx', JSON.stringify(wx)); } catch (e) {}
+    render();
+    if ($('wxBox')) $('wxBox').innerHTML = wxHtml();
+  }).catch(function () {});
+}
+function wxHtml() {
+  return days().map(function (d) {
+    var x = wx && wx.days[d];
+    return x ? '<div class="wx"><i>' + wxIcon(x.code) + '</i><div>' + label(d) + '　' + x.max + '℃／' + x.min + '℃　雨 ' + x.rain + '%<small>' + wear(x) + '</small></div></div>'
+      : '<div class="wx"><i>⏳</i><div>' + label(d) + '<small>予報はまだありません（16日前から出ます。旅行後は消えます）</small></div></div>';
+  }).join('') + (wx ? '<div class="sub2" style="margin-top:6px">' + new Date(wx.at).getHours() + '時' + pad(new Date(wx.at).getMinutes()) + '分に取得（Open-Meteo）。予報は変わります</div>' : '');
+}
+function wxSheet() { open_('<h2>🌤 天気と服装</h2><div id="wxBox">' + wxHtml() + '</div>' + backBtns()); loadWx(true); }
+
+function recapSheet() {
+  var went = S.events.filter(function (e) { return canStamp(e) && stamped(e); }), w = wishes();
+  var all = S.events.filter(canStamp).length;
+  var used = S.events.reduce(function (t, e) { return t + spent(e); }, 0), plan = costs().reduce(function (t, c) { return t + c.v; }, 0);
+  var h = went.map(function (e) {
+    var mp = stamps(e), t = parts(e.title);
+    return '<button type="button" class="item" data-act="open" data-id="' + esc(e.id) + '"><span>' + t.icon + ' ' + esc(t.name) + [ME, YOU].map(function (p) {
+      var x = mp[p];
+      return x ? '<small>' + p + ' ' + (x.star ? stars(x.star) : '行った') + (x.say ? '「' + esc(x.say) + '」' : '') + '</small>' : '';
+    }).join('') + '</span>›</button>';
+  }).join('');
+  open_('<h2>📔 旅の振り返り</h2><div class="recap sq"><div class="cost"><span>はんこ</span><b>💮 ' + went.length + ' / ' + all + '</b></div>' +
+    '<div class="cost"><span>使ったお金<small>はんこの画面で書いた分の合計</small></span><b>' + (used ? yen(used) : '-') + '</b></div>' +
+    '<div class="cost"><span>予定していた料金</span><b>' + yen(plan) + '</b></div>' +
+    '<div class="cost"><span>2人とも気になった物</span><b>' + w.filter(function (x) { return x.who.length > 6; }).length + '件</b></div>' +
+    (h || '<div class="memo">予定の詳しい画面で「行った！」を押すと、ここに並びます。</div>') + '</div>' + backBtns());
+}
+function funSheet() {
+  var b = function (act, t) { return '<button type="button" class="link sq" data-act="' + act + '">' + t + '<span>›</span></button>'; };
+  open_('<h2>✨ たのしみ</h2>' + b('wish', '🛍 気になるリスト（' + wishes().length + '）') + b('roul', '🎲 迷ったらルーレット') + b('wx', '🌤 天気と服装') + b('recap', '📔 旅の振り返り') +
+    '<div class="acts"><button class="main sq" data-act="close">閉じる</button></div>');
+}
+function funAct(a, el) {
+  if (a === 'fun') funSheet();
+  else if (a === 'wish') wishSheet();
+  else if (a === 'roul') { roulFrom = ''; roulSheet(); }
+  else if (a === 'from') { roulFrom = el.dataset.id; roulSheet(); }
+  else if (a === 'spin') spin();
+  else if (a === 'wx') wxSheet();
+  else if (a === 'recap') recapSheet();
+  else if (a === 'back') viewSheet(byId(editing.id) || editing);
+  else if (/^(went|unwent|star|say|saveSay)$/.test(a)) {
+    var e = byId(editing.id), me = who();
+    if (!e || !me) { toast('先に「あなたは？」を選んでください'); return true; }
+    if (a === 'say') { saySheet(e); return true; }
+    var mp = stamps(e), x = mp[me] || { star: 0, say: '' };
+    if (a === 'unwent') delete mp[me]; else mp[me] = x;
+    if (a === 'star') x.star = x.star === +el.dataset.n ? 0 : +el.dataset.n;
+    if (a === 'saveSay') {
+      x.say = $('f_say').value.replace(/[|=\n]/g, ' ').trim();
+      var n = Math.max(0, Math.round(Number($('f_spent').value) || 0));
+      e.memo = setField(e, '実費', n ? String(n) : '');
+    }
+    e.memo = setField(e, 'スタンプ', stampStr(mp));
+    commit(e);
+    if (a === 'saveSay') viewSheet(e); else $('stampBox').innerHTML = stampBox(e);
+  } else return false;
+  return true;
+}
+$('funBtn').onclick = function () { if (S) funSheet(); };
+
 // 拡大・縮小（ピンチ・ダブルタップ）を止める
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (ev) { ev.preventDefault(); }); });
 var lastTap = 0;
 document.addEventListener('touchend', function (ev) { var t = Date.now(); if (t - lastTap < 350 && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) ev.preventDefault(); lastTap = t; }, { passive: false });
 // チェックのある詳しい画面を開いている間だけ、8秒おきに最新を読む（裏に回っている間は読まない）
-function watching() { return $('dlg').open && !document.hidden && !!$('dlg').querySelector('.ck'); }
+function watching() { return $('dlg').open && !document.hidden && !!$('dlg').querySelector('.ck, #stampBox'); }
 setInterval(function () { if (watching()) refreshQuiet(); }, 8000);
 document.addEventListener('visibilitychange', function () { if (watching()) refreshQuiet(); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !window.SAMPLE && !$('dlg').open) call('load', [S && S.trip.id]); });
@@ -569,7 +769,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '19';
+var VER = '20';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
