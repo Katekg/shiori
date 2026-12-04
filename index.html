@@ -261,6 +261,7 @@ function extra(e, sep) {
 // 一覧のカードには、かっこ書きとメモの1行目だけを出す（全部は詳しい画面で見る）
 function cardMemo(e) {
   var sub = parts(e.title).sub, n = note(e).split('\n')[0] || '';
+  if (/^(📸|・)/.test(n)) n = '';
   return [sub && n.indexOf(sub) >= 0 ? '' : sub, n].filter(Boolean).join('・');
 }
 
@@ -511,7 +512,7 @@ $('list').addEventListener('touchend', function (ev) {
 $('costBtn').onclick = function () { if (S) costSheet(); };
 $('memoBtn').onclick = function () { if (S) memoSheet(); };
 $('help').onclick = function () {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の✨から、気になるリスト・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の✨から、気になるリスト・写真スポット・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 };
 $('reload').onclick = function () { call('load', [S && S.trip.id]); };
 $('dlg').onclick = function (ev) {
@@ -623,13 +624,35 @@ function saySheet(e) {
 }
 
 // チェックした物を、誰が気になるかで分けて並べる
-function wishes() {
-  var out = [];
-  (S ? S.events : []).forEach(function (e) {
-    var mp = checks(e), bl = note(e).split('\n').filter(function (l) { return /^・/.test(l); });
-    bl.forEach(function (l, i) { if (mp[i]) out.push({ e: e, text: l.slice(1), who: whoShow(mp[i]) }); });
+// 「・」の項目。「📸」の行から下は写真スポット
+function items(e) {
+  var out = [], photo = false;
+  note(e).split('\n').filter(function (l) { return l.trim(); }).forEach(function (l) {
+    if (/^・/.test(l)) out.push({ e: e, i: out.length, text: l.slice(1), photo: photo });
+    else photo = /^📸/.test(l);
   });
   return out;
+}
+function checked(photo) {
+  var out = [];
+  (S ? S.events : []).forEach(function (e) {
+    var mp = checks(e);
+    items(e).forEach(function (x) { if (x.photo === photo && mp[x.i]) { x.who = whoShow(mp[x.i]); out.push(x); } });
+  });
+  return out;
+}
+function wishes() { return checked(false); }
+function photoSheet() {
+  var h = days().map(function (d, n) {
+    var rows = S.events.filter(function (e) { return e.day === d; }).map(function (e) {
+      var mp = checks(e), l = items(e).filter(function (x) { return x.photo; });
+      return l.length ? '<div class="sub2" style="margin:8px 0 0">' + clock(mins(e.start)) + '　' + esc(parts(e.title).name) + '</div>' + l.map(function (x) {
+        return '<button type="button" class="item" data-act="open" data-id="' + esc(e.id) + '"><span>' + esc(x.text) + '</span>' + whoShow(mp[x.i] || '') + '</button>';
+      }).join('') : '';
+    }).join('');
+    return rows ? '<div class="sec">' + (n + 1) + '日目 ' + label(d) + '</div>' + rows : '';
+  }).join('');
+  open_('<h2>📸 写真スポット</h2><div class="sub2">押すとその予定が開きます。撮りたい所にはチェックを付けておけます</div>' + (h || '<div class="memo">まだありません</div>') + backBtns());
 }
 function price(t) { var m = t.match(/([0-9][0-9,]*)円/); return m ? Number(m[1].replace(/,/g, '')) : 0; }
 function backBtns() { return '<div class="acts"><button class="sq" data-act="fun">戻る</button><button class="main sq" data-act="close">閉じる</button></div>'; }
@@ -724,12 +747,13 @@ function recapSheet() {
 }
 function funSheet() {
   var b = function (act, t) { return '<button type="button" class="link sq" data-act="' + act + '">' + t + '<span>›</span></button>'; };
-  open_('<h2>✨ たのしみ</h2>' + b('wish', '🛍 気になるリスト（' + wishes().length + '）') + b('roul', '🎲 迷ったらルーレット') + b('wx', '🌤 天気と服装') + b('recap', '📔 旅の振り返り') +
+  open_('<h2>✨ たのしみ</h2>' + b('wish', '🛍 気になるリスト（' + wishes().length + '）') + b('photo', '📸 写真スポット') + b('roul', '🎲 迷ったらルーレット') + b('wx', '🌤 天気と服装') + b('recap', '📔 旅の振り返り') +
     '<div class="acts"><button class="main sq" data-act="close">閉じる</button></div>');
 }
 function funAct(a, el) {
   if (a === 'fun') funSheet();
   else if (a === 'wish') wishSheet();
+  else if (a === 'photo') photoSheet();
   else if (a === 'roul') { roulFrom = ''; roulSheet(); }
   else if (a === 'from') { roulFrom = el.dataset.id; roulSheet(); }
   else if (a === 'spin') spin();
@@ -769,7 +793,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '20';
+var VER = '21';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
