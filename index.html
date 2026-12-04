@@ -24,6 +24,8 @@ button{cursor:pointer}
 .sq{border-radius:14px;corner-shape:squircle}
 @supports (corner-shape:squircle){.sq{border-radius:22px}}
 #app{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 12px 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+/* 全体が少しもスクロールできないと、ホーム画面アプリで上にもやが出るので、2pxだけはみ出させる */
+#app::after{content:'';position:absolute;top:100%;left:0;width:1px;height:2px}
 #top{position:sticky;top:-6px;z-index:6;background:var(--bg);display:flex;flex-direction:column;gap:4px;padding-top:6px;margin-top:-6px;flex:0 0 auto}
 header{display:flex;align-items:center;gap:8px;border-bottom:3px double var(--line);padding-bottom:4px}
 h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:17px;letter-spacing:.04em;line-height:1.2;flex:1;min-width:0}
@@ -813,7 +815,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '22';
+var VER = '23';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
