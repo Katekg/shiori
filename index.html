@@ -29,6 +29,8 @@ header{display:flex;align-items:center;gap:8px;border-bottom:3px double var(--li
 h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:17px;letter-spacing:.04em;line-height:1.2;flex:1;min-width:0}
 h1 i{display:none}
 header small{display:block;color:var(--sub);font:400 10px -apple-system,sans-serif;letter-spacing:0}
+h1 #title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 #title.long{font-size:12.5px;white-space:normal;line-height:1.3}
 #stamp{flex:0 0 auto;border:1.5px solid var(--acc);border-radius:20px;color:var(--acc);padding:3px 8px;font:700 11px "Hiragino Mincho ProN",serif;transform:rotate(-6deg)}
 #stamp:empty{display:none}
 .icon{width:36px;height:34px;background:var(--card);font-size:13px;flex:0 0 auto}
@@ -142,6 +144,7 @@ button.link{width:100%;text-align:left}
 <div id="app">
   <div id="top">
   <header>
+    <button class="icon sq" id="homeBtn" aria-label="旅の一覧">🏠</button>
     <h1><i>旅のしおり</i><span id="title"></span><small id="sub">読み込み中</small></h1>
     <div id="stamp"></div>
     <div style="display:flex;gap:4px">
@@ -318,7 +321,7 @@ function refreshQuiet() {
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'load', key: key(), args: [S.trip.id] }) })
     .then(function (r) { return r.json(); })
     .then(function (j) {
-      if (!j.ok || sending || pend.length) return;
+      if (!j.ok || sending || pend.length || j.r.trip.id !== S.trip.id) return;
       S = j.r;
       try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
       render(); syncChecks();
@@ -343,6 +346,7 @@ function render() {
   var nm = now.getHours() * 60 + now.getMinutes();
   if (all.indexOf(day) < 0) day = all.indexOf(today) >= 0 ? today : all[0];
   $('title').textContent = S.trip.title;
+  $('title').className = S.trip.title.length > 9 ? 'long' : '';
   var left = Math.round((new Date(S.trip.start + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5);
   $('sub').textContent = label(S.trip.start) + '〜' + label(S.trip.end);
   $('stamp').textContent = left > 0 ? 'あと' + left + '日' : (today <= S.trip.end ? '旅行中' : '');
@@ -512,7 +516,7 @@ $('list').addEventListener('touchend', function (ev) {
 $('costBtn').onclick = function () { if (S) costSheet(); };
 $('memoBtn').onclick = function () { if (S) memoSheet(); };
 $('help').onclick = function () {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の✨から、気になるリスト・写真スポット・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・左上の🏠で、旅を切り替えられます\n・下の✨から、気になるリスト・写真スポット・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 };
 $('reload').onclick = function () { call('load', [S && S.trip.id]); };
 $('dlg').onclick = function (ev) {
@@ -539,6 +543,12 @@ $('dlg').onclick = function (ev) {
     var v = toggleCheck(editing.id, el.dataset.i);
     el.classList.toggle('on', !!v); el.querySelector('em').textContent = whoShow(v || '');
     return;
+  }
+  if (a === 'trip') {
+    if (el.dataset.id === S.trip.id) return close_();
+    if (sending || pend.length || busy) { $('err').textContent = '通信中です。少し待ってから、もう一度押してください'; return; }
+    $('err').textContent = '読み込み中…';
+    return call('load', [el.dataset.id], function () { day = ''; render(); close_(); });
   }
   if (funAct(a, el)) return;
   if (a === 'editMemo') return memoEdit();
@@ -698,14 +708,15 @@ function spin() {
 var wx = null;
 try { wx = JSON.parse(localStorage.getItem('shioriWx') || 'null'); } catch (e) {}
 if (S && wx) render();
+function hasWx() { return !!S && S.trip.id === 'htb2612'; }
 function wxIcon(c) { return c === 0 ? '☀️' : c <= 2 ? '🌤' : c === 3 ? '☁️' : c <= 48 ? '🌫' : c <= 67 ? '☔️' : c <= 77 ? '❄️' : c <= 82 ? '🌦' : c <= 86 ? '❄️' : '⛈'; }
-function wxMini(d) { var x = wx && wx.days[d]; return x ? ' ' + wxIcon(x.code) : ''; }
+function wxMini(d) { var x = hasWx() && wx && wx.days[d]; return x ? ' ' + wxIcon(x.code) : ''; }
 function wear(x) {
   var s = x.max < 8 ? '真冬の服装。厚手のコート、手袋、マフラー' : x.max < 13 ? 'コートと厚手の服。夜は手袋やカイロがあると安心' : x.max < 18 ? '上着が必要。夜は1枚足せるように' : '日中は薄手でもよい。夜用の上着を';
   return s + (x.rain >= 50 ? '。傘を持つ' : '') + (x.min < 5 ? '。夜のイルミネーションはかなり冷える' : '');
 }
 function loadWx(force) {
-  if (!S || window.SAMPLE || (!force && wx && Date.now() - wx.at < 3 * 36e5)) return;
+  if (!hasWx() || window.SAMPLE || (!force && wx && Date.now() - wx.at < 3 * 36e5)) return;
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=33.087&longitude=129.787&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16';
   fetch(url).then(function (r) { return r.json(); }).then(function (j) {
     var d = j.daily, out = {};
@@ -720,6 +731,7 @@ function loadWx(force) {
   }).catch(function () {});
 }
 function wxHtml() {
+  if (!hasWx()) return '<div class="memo">この旅の天気は、まだ出せません（今はハウステンボスだけ）</div>';
   return days().map(function (d) {
     var x = wx && wx.days[d];
     return x ? '<div class="wx"><i>' + wxIcon(x.code) + '</i><div>' + label(d) + '　' + x.max + '℃／' + x.min + '℃　雨 ' + x.rain + '%<small>' + wear(x) + '</small></div></div>'
@@ -778,6 +790,14 @@ function funAct(a, el) {
   } else return false;
   return true;
 }
+function homeSheet() {
+  var list = (S.trips || []).map(function (t) {
+    var on = t.id === S.trip.id;
+    return '<button type="button" class="link sq" data-act="trip" data-id="' + esc(t.id) + '"><span>' + (on ? '📍 ' : '🧳 ') + esc(t.title) + '</span><span>' + (on ? '表示中' : '›') + '</span></button>';
+  }).join('');
+  open_('<h2>🏠 旅の一覧</h2>' + list + '<div id="err" style="color:var(--warn);font-size:12px"></div><div class="acts"><button class="sq" data-act="close">閉じる</button></div>');
+}
+$('homeBtn').onclick = function () { if (S) homeSheet(); };
 $('funBtn').onclick = function () { if (S) funSheet(); };
 
 // 拡大・縮小（ピンチ・ダブルタップ）を止める
@@ -793,7 +813,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '21';
+var VER = '22';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
