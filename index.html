@@ -444,8 +444,12 @@ function shiftSheet() {
     '<div class="acts"><button class="sq" data-act="close">やめる</button><button class="main sq" data-act="doShift">ずらす</button></div>');
 }
 
-function open_(html) { $('dlg').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').focus(); $('dlg').scrollTop = 0; }
+function open_(html) { $('dlg').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').focus(); $('dlg').scrollTop = 0; dlg0 = fields(); }
 function close_() { $('dlg').close(); }
+// 開いたときの入力欄の値を控えておき、背景やEscで閉じるときに比べる
+var dlg0 = '';
+function fields() { return JSON.stringify([].map.call($('dlg').querySelectorAll('input,textarea,select'), function (el) { return el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value; })); }
+function leave_() { if (fields() === dlg0 || confirm('入力中の内容を捨てて閉じますか？')) close_(); }
 var btns = function (main, del) {
   return '<div id="err" style="color:var(--warn);font-size:12px"></div><div class="acts">' + (del ? '<button class="del sq" data-act="del">消す</button>' : '') +
     '<button class="sq" data-act="close">閉じる</button>' + (main ? '<button class="main sq" data-act="' + main + '">保存</button>' : '') + '</div>';
@@ -521,10 +525,11 @@ $('help').onclick = function () {
   open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・左上の🏠で、旅を切り替えられます\n・下の✨から、気になるリスト・写真スポット・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 };
 $('reload').onclick = function () { call('load', [S && S.trip.id]); };
+$('dlg').addEventListener('cancel', function (ev) { ev.preventDefault(); leave_(); });
 $('dlg').onclick = function (ev) {
-  // 枠の外（背景）を押したら閉じる。入力欄のある画面は、書きかけを消さないように閉じない
+  // 枠の外（背景）を押したら閉じる。何か変えていたら、確かめてから閉じる
   var r = $('dlg').getBoundingClientRect();
-  if (ev.target === $('dlg') && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) && !$('dlg').querySelector('input,textarea,select')) return close_();
+  if (ev.target === $('dlg') && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) return leave_();
   var el = ev.target.closest('[data-act]');
   if (!el) return;
   var a = el.dataset.act;
@@ -815,7 +820,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(render, 60000);
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '23';
+var VER = '24';
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
